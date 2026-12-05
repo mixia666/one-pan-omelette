@@ -8,34 +8,69 @@ import os
 import sys
 
 # One-pan omelette for one: brown butter, three eggs, cheddar and
-# chives. Every step carries its time and heat; the variations swap
-# the filling, the tips keep it fluffy and golden, never rubbery.
-RECIPE = (
-    "One-Pan Omelette (serves 1)\n"
-    "3 eggs, 1 tbsp butter, 2 tbsp milk, 30g grated cheddar, "
-    "1 tbsp chopped chives, salt, pepper.\n"
-    "1. Whisk eggs, milk and a pinch of salt 30 sec until uniform.\n"
-    "2. Melt butter in a 20cm pan over medium heat 1 min, until foaming.\n"
-    "3. Pour in eggs, stir gently 20 sec, then leave to set 40 sec.\n"
-    "4. Scatter cheddar and chives over one half, fold, cook 30 sec.\n"
-    "5. Slide onto a plate, rest 30 sec, season.\n"
-    "Variations: mushroom-spinach -- swap cheddar for 40g sauteed "
-    "mushrooms and a handful of spinach; smoked salmon -- swap cheese "
-    "for 30g salmon and dill, skip the chives.\n"
-    "Tips: 1) Room-temperature eggs cook evenly. "
-    "2) Pull the pan off the heat just before the eggs look done -- "
-    "they finish on residual heat. "
-    "3) Never brown the butter; foaming, not sizzling, keeps it golden."
-)
+# chives. The recipe is kept as data -- header, ingredients, timed
+# steps, filling swaps and tips -- and assembled at the end, so each
+# part can be checked on its own.
+TITLE = "One-Pan Omelette (serves 1)"
+
+INGREDIENTS = [
+    "3 eggs",
+    "1 tbsp butter",
+    "2 tbsp milk",
+    "30g grated cheddar",
+    "1 tbsp chopped chives",
+    "salt",
+    "pepper",
+]
+
+STEPS = [
+    "Whisk eggs, milk and a pinch of salt 30 sec until uniform.",
+    "Melt butter in a 20cm pan over medium heat 1 min, until foaming.",
+    "Pour in eggs, stir gently 20 sec, then leave to set 40 sec.",
+    "Scatter cheddar and chives over one half, fold, cook 30 sec.",
+    "Slide onto a plate, rest 30 sec, season.",
+]
+
+# Each variation swaps the filling; the base method stays the same.
+VARIATIONS = [
+    ("mushroom-spinach",
+     "swap cheddar for 40g sauteed mushrooms and a handful of spinach"),
+    ("smoked salmon",
+     "swap cheese for 30g salmon and dill, skip the chives"),
+]
+
+TIPS = [
+    "Room-temperature eggs cook evenly.",
+    "Pull the pan off the heat just before the eggs look done -- "
+    "they finish on residual heat.",
+    "Never brown the butter; foaming, not sizzling, keeps it golden.",
+]
 
 FALLBACK_TARGET = "/output/entry.txt"
+
+
+def build_recipe():
+    lines = [TITLE, ", ".join(INGREDIENTS) + "."]
+    lines += [f"{i + 1}. {step}" for i, step in enumerate(STEPS)]
+    lines.append("Variations: " + "; ".join(
+        f"{name} -- {swap}" for name, swap in VARIATIONS) + ".")
+    lines.append("Tips: " + " ".join(
+        f"{i + 1}) {tip}" for i, tip in enumerate(TIPS)))
+    return "\n".join(lines)
 
 
 def check_recipe(text):
     assert text.strip(), "recipe must not be blank"
     assert 1 <= len(text) <= 1000, "recipe must be 1 to 1000 characters"
     assert "Variations:" in text, "recipe needs two variations"
+    assert "mushroom-spinach" in text and "smoked salmon" in text, \
+        "recipe needs both variations by name"
     assert "Tips:" in text, "recipe needs three tips"
+    assert all(f"{i})" in text for i in (1, 2, 3)), \
+        "recipe needs all three numbered tips"
+    steps = [ln for ln in text.splitlines() if ln[:2] in
+             ("1.", "2.", "3.", "4.", "5.")]
+    assert len(steps) == 5, "recipe needs exactly five numbered steps"
 
 
 def destination(arguments):
@@ -52,8 +87,9 @@ def store(target, text):
 
 
 def run():
-    check_recipe(RECIPE)
-    store(destination(sys.argv), RECIPE)
+    recipe = build_recipe()
+    check_recipe(recipe)
+    store(destination(sys.argv), recipe)
 
 
 if __name__ == "__main__":
